@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.museum.exhibit'
+version = '1.0.0'
+
+// 纯 JDK 实现，无任何第三方依赖；测试为项目自带的零依赖断言/运行器。
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs += ['-Xlint:all']
+}
+
+// 内置 test 任务不使用 JUnit，禁用以免误导；统一用 runTests 运行自带测试套件。
+tasks.named('test') {
+    enabled = false
+}
+
+tasks.register('runTests', JavaExec) {
+    group = 'verification'
+    description = '编译并运行零依赖测试套件（com.museum.exhibit.test.TestRunner）'
+    dependsOn compileTestJava
+    mainClass = 'com.museum.exhibit.test.TestRunner'
+    classpath = sourceSets.test.output + sourceSets.main.output
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+tasks.register('runDemo', JavaExec) {
+    group = 'application'
+    description = '运行文物出展受光管理端到端演示'
+    dependsOn compileJava
+    mainClass = 'com.museum.exhibit.cli.Demo'
+    classpath = sourceSets.main.output
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+tasks.register('runServer', JavaExec) {
+    group = 'application'
+    description = '启动零依赖 HTTP 服务（端口可用 -Pport=9090 覆盖）'
+    dependsOn compileJava
+    mainClass = 'com.museum.exhibit.web.ExhibitHttpServer'
+    classpath = sourceSets.main.output
+    jvmArgs '-Dfile.encoding=UTF-8'
+    args = [(project.findProperty('port') ?: '8080').toString()]
+}
